@@ -99,6 +99,21 @@
                 height="84"
                 grow="1"/>
 
+            <brls:BooleanCell
+                id="gyro_mouse"/>
+
+            <brls:Header
+                id="gyro_mouse_header"
+                title="@i18n/settings/gyro_mouse_sensitivity"
+                subtitle=""
+                paddingTop="60"/>
+
+            <brls:Slider
+                id="gyro_mouse_slider"
+                width="auto"
+                height="84"
+                grow="1"/>
+
             <brls:Header
                 id="image_adjustments_header"
                 title="@i18n/settings/image_adjustments"

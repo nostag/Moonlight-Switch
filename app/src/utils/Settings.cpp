@@ -175,6 +175,11 @@ void Settings::set_mouse_speed_multiplier(int mouse_speed_multiplier)
 #endif
 }
 
+void Settings::set_gyro_mouse_sensitivity(int value)
+{
+    m_gyro_mouse_sensitivity = std::clamp(value, 0, 100);
+}
+
 void Settings::set_mouse_scroll_multiplier(int percent)
 {
     m_mouse_scroll_multiplier = std::clamp(percent, 10, 200);
@@ -433,6 +438,16 @@ void Settings::load() {
             
             if (json_t* swap_mouse_scroll = json_object_get(settings, "swap_mouse_scroll")) {
                 m_swap_mouse_scroll = json_typeof(swap_mouse_scroll) == JSON_TRUE;
+            }
+            
+            if (json_t* gyro_mouse = json_object_get(settings, "gyro_mouse")) {
+                m_gyro_mouse = json_typeof(gyro_mouse) == JSON_TRUE;
+            }
+
+            if (json_t* gyro_mouse_sensitivity = json_object_get(settings, "gyro_mouse_sensitivity")) {
+                if (json_typeof(gyro_mouse_sensitivity) == JSON_INTEGER) {
+                    set_gyro_mouse_sensitivity((int)json_integer_value(gyro_mouse_sensitivity));
+                }
             }
             
             if (json_t* volume_amplification = json_object_get(settings, "volume_amplification")) {
@@ -716,6 +731,8 @@ void Settings::save()
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_keys", m_swap_mouse_keys ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_scroll", m_swap_mouse_scroll ? json_true() : json_false());
+            json_object_set_new(settings, "gyro_mouse", m_gyro_mouse ? json_true() : json_false());
+            json_object_set_new(settings, "gyro_mouse_sensitivity", json_integer(m_gyro_mouse_sensitivity));
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
             json_object_set_new(settings, "stream_volume", json_integer(m_volume));
             json_object_set_new(settings, "overlay_hold_time", json_integer(m_overlay_options.holdTime));

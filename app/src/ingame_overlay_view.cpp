@@ -192,6 +192,22 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
     mouseSlider->setProgress(mouseProgress);
     setupMouseScrollSettings(mouseScrollHeader, mouseScrollSlider);
 
+    gyroMouse->init("settings/gyro_mouse"_i18n,
+                    Settings::instance().gyro_mouse(),
+                    [](bool value) {
+                        Settings::instance().set_gyro_mouse(value);
+                    });
+
+    gyroMouseSlider->getProgressEvent()->subscribe([this](float value) {
+        Settings::instance().set_gyro_mouse_sensitivity(int(value * 100));
+        std::stringstream stream;
+        stream << std::fixed << std::setprecision(0)
+               << Settings::instance().gyro_mouse_pixels_per_degree();
+        gyroMouseHeader->setSubtitle(stream.str() + " px/°");
+    });
+    gyroMouseSlider->setProgress(
+        Settings::instance().get_gyro_mouse_sensitivity() / 100.0f);
+
     inputOverlayButton->setText("streaming/mouse_input"_i18n);
     inputOverlayButton->registerClickAction([this](View* view) {
         this->dismiss([this]() {

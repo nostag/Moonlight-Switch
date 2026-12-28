@@ -99,6 +99,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;
     brls::Point desktopMouseRemainder = {0, 0};
+    std::chrono::steady_clock::time_point lastGyroMouseEvent = {};
     brls::Point desktopScrollRemainder = {0, 0};
     brls::Point scrollLogInput = {0, 0};
     int64_t scrollLogSentX = 0;
@@ -119,6 +120,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     static short glfwKeyToVKKey(brls::BrlsKeyboardScancode key);
     void sendRelativeMouseMove(brls::Point offset);
     void handleDesktopMouseScroll(brls::Point scroll);
+    void handleGyroMouse(const brls::SensorEvent& event);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
     void holdBackLocalCombos(int controllerNum, brls::ControllerState& controller);

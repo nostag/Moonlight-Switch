@@ -841,6 +841,22 @@ SettingsTab::SettingsTab() {
     mouseSpeedSlider->setProgress(mouseProgress);
     setupMouseScrollSettings(mouseScrollHeader, mouseScrollSlider);
 
+    gyroMouse->init("settings/gyro_mouse"_i18n,
+                    Settings::instance().gyro_mouse(),
+                    [](bool value) {
+                        Settings::instance().set_gyro_mouse(value);
+                    });
+
+    gyroMouseSlider->getProgressEvent()->subscribe([this](float value) {
+        Settings::instance().set_gyro_mouse_sensitivity(int(value * 100));
+        std::stringstream stream;
+        stream << std::fixed << std::setprecision(0)
+               << Settings::instance().gyro_mouse_pixels_per_degree();
+        gyroMouseHeader->setSubtitle(stream.str() + " px/°");
+    });
+    gyroMouseSlider->setProgress(
+        Settings::instance().get_gyro_mouse_sensitivity() / 100.0f);
+
     writeLog->init("settings/debugging_view"_i18n,
                    Settings::instance().write_log(), [](bool value) {
                        Settings::instance().set_write_log(value);
@@ -862,6 +878,8 @@ void SettingsTab::willAppear(bool resetState)
     Box::willAppear(resetState);
     mouseSpeedSlider->setProgress(Settings::instance().get_mouse_speed_multiplier() / 100.0f);
     refreshMouseScrollSettings(mouseScrollSlider);
+    gyroMouse->setOn(Settings::instance().gyro_mouse(), false);
+    gyroMouseSlider->setProgress(Settings::instance().get_gyro_mouse_sensitivity() / 100.0f);
 }
 
 void SettingsTab::updateDeadZoneItems() {

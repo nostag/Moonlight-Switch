@@ -189,6 +189,8 @@
         "stream_settings": "Ajustes de Transmisión",
         "swap_mouse_keys": "Cambiar botones  y ",
         "swap_mouse_scroll": "Cambiar la dirección vertical de desplazamiento",
+        "gyro_mouse": "Mover el cursor del PC con el giroscopio de los Joy-Con",
+        "gyro_mouse_sensitivity": "Sensibilidad del cursor por giroscopio",
         "swap_stick_to_dpad": "Use Stick as D-Pad",
         "swap_ui": "Intercambiar para la UI",
         "system_button_duplication_error": "Another action already use this system button.",

@@ -279,6 +279,14 @@ class Settings : public Singleton<Settings> {
     void set_swap_mouse_scroll(bool swap_mouse_scroll) { m_swap_mouse_scroll = swap_mouse_scroll; }
     [[nodiscard]] bool swap_mouse_scroll() const { return m_swap_mouse_scroll; }
 
+    void set_gyro_mouse(bool gyro_mouse) { m_gyro_mouse = gyro_mouse; }
+    [[nodiscard]] bool gyro_mouse() const { return m_gyro_mouse; }
+
+    void set_gyro_mouse_sensitivity(int value);
+    [[nodiscard]] int get_gyro_mouse_sensitivity() const { return m_gyro_mouse_sensitivity; }
+    // Cursor pixels for each degree the controller turns.
+    [[nodiscard]] float gyro_mouse_pixels_per_degree() const { return 2.0f + m_gyro_mouse_sensitivity / 100.0f * 38.0f; }
+
     void set_guide_key_options(KeyComboOptions options) { m_guide_key_options = std::move(options); }
     [[nodiscard]] KeyComboOptions guide_key_options() const { return m_guide_key_options; }
 
@@ -390,6 +398,8 @@ class Settings : public Singleton<Settings> {
     bool m_touchscreen_mouse_mode = false;
     bool m_swap_mouse_keys = false;
     bool m_swap_mouse_scroll = false;
+    bool m_gyro_mouse = false;
+    int m_gyro_mouse_sensitivity = 26;
     int m_rumble_force = 100;
     int m_volume = 100;
     bool m_use_hw_decoding = true;

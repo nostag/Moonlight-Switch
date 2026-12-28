@@ -25,6 +25,29 @@ constexpr uint32_t SUPPORTED_BUTTONS =
     A_FLAG | B_FLAG | X_FLAG | Y_FLAG | UP_FLAG | DOWN_FLAG | LEFT_FLAG |
     RIGHT_FLAG | LB_FLAG | RB_FLAG | PLAY_FLAG | BACK_FLAG | LS_CLK_FLAG |
     RS_CLK_FLAG | SPECIAL_FLAG;
+// Turning slower than this (degrees per second) is treated as hand tremor or
+// sensor drift, so a resting Joy-Con leaves the cursor still.
+constexpr float GYRO_MOUSE_DEADZONE = 1.0f;
+// Rates under this are scaled down smoothly instead of cut off, which keeps
+// slow, precise movements possible without a visible jump at the deadzone.
+constexpr float GYRO_MOUSE_SMOOTHING = 6.0f;
+// A longer gap between readings means the stream was paused or the controller
+// reconnected; that reading is skipped instead of making the cursor jump.
+constexpr float GYRO_MOUSE_MAX_STEP = 0.1f;
+constexpr float RAD_TO_DEG = 57.2957795f;
+
+float applyGyroMouseCurve(float rate) {
+    float magnitude = std::fabs(rate);
+    if (magnitude < GYRO_MOUSE_DEADZONE)
+        return 0.f;
+    if (magnitude < GYRO_MOUSE_SMOOTHING) {
+        float t = (magnitude - GYRO_MOUSE_DEADZONE) /
+                  (GYRO_MOUSE_SMOOTHING - GYRO_MOUSE_DEADZONE);
+        return rate * t;
+    }
+    return rate;
+}
+
 constexpr uint16_t CONTROLLER_CAPABILITIES =
     LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO;
 
@@ -93,6 +116,13 @@ MoonlightInputManager::MoonlightInputManager() {
                     LiSendControllerMotionEvent((uint8_t)event.controllerIndex, LI_MOTION_TYPE_ACCEL, event.data[0], event.data[1], event.data[2]);
                     break;
                 case brls::SensorEventType::GYRO:
+                    // Player one's gyro steers the PC cursor instead of the
+                    // virtual controller, so games don't get both at once.
+                    if (event.controllerIndex == 0 &&
+                        Settings::instance().gyro_mouse()) {
+                        handleGyroMouse(event);
+                        break;
+                    }
                     // Convert rad/s to deg/s
                     LiSendControllerMotionEvent((uint8_t)event.controllerIndex, LI_MOTION_TYPE_GYRO, 
                         event.data[0] * 57.2957795f, 
@@ -101,6 +131,29 @@ MoonlightInputManager::MoonlightInputManager() {
                     break;
             }
         });
+}
+
+void MoonlightInputManager::handleGyroMouse(const brls::SensorEvent& event) {
+    const auto now = std::chrono::steady_clock::now();
+    const auto last = lastGyroMouseEvent;
+    lastGyroMouseEvent = now;
+    if (inputDropped || last.time_since_epoch().count() == 0)
+        return;
+
+    float dt = std::chrono::duration<float>(now - last).count();
+    if (dt <= 0.f || dt > GYRO_MOUSE_MAX_STEP)
+        return;
+
+    // SensorEvent follows SDL's axes: x is pitch (tilting up is positive) and
+    // y is yaw (turning left is positive). Screen y grows downwards.
+    float pitch = applyGyroMouseCurve(event.data[0] * RAD_TO_DEG);
+    float yaw = applyGyroMouseCurve(event.data[1] * RAD_TO_DEG);
+    if (pitch == 0.f && yaw == 0.f)
+        return;
+
+    float pixelsPerDegree = Settings::instance().gyro_mouse_pixels_per_degree();
+    sendRelativeMouseMove(brls::Point(-yaw * dt * pixelsPerDegree,
+                                      -pitch * dt * pixelsPerDegree));
 }
 
 void MoonlightInputManager::handleDesktopMouseScroll(brls::Point scroll) {
@@ -321,6 +374,7 @@ void MoonlightInputManager::dropInput() {
         return;
 
     desktopMouseRemainder = {0, 0};
+    lastGyroMouseEvent = {};
     desktopScrollRemainder = {0, 0};
     scrollLogInput = {0, 0};
     scrollLogSentX = scrollLogSentY = 0;

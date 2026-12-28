@@ -63,6 +63,9 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, mouseSpeedSlider, "mouse_speed_slider");
     BRLS_BIND(brls::Header, mouseScrollHeader, "mouse_scroll_header");
     BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
+    BRLS_BIND(brls::BooleanCell, gyroMouse, "gyro_mouse");
+    BRLS_BIND(brls::Header, gyroMouseHeader, "gyro_mouse_header");
+    BRLS_BIND(brls::Slider, gyroMouseSlider, "gyro_mouse_slider");
     BRLS_BIND(brls::BooleanCell, writeLog, "writeLog");
     BRLS_BIND(brls::SelectorCell, streamStats, "stream_stats");
 
