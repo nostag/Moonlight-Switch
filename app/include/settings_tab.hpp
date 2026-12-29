@@ -63,7 +63,9 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, mouseSpeedSlider, "mouse_speed_slider");
     BRLS_BIND(brls::Header, mouseScrollHeader, "mouse_scroll_header");
     BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
-    BRLS_BIND(brls::BooleanCell, gyroMouse, "gyro_mouse");
+    BRLS_BIND(brls::DetailCell, gyroMouseHotkey, "gyro_mouse_hotkey");
+    BRLS_BIND(brls::SelectorCell, gyroMouseMode, "gyro_mouse_mode");
+    BRLS_BIND(brls::DetailCell, keyboardHotkey, "keyboard_hotkey");
     BRLS_BIND(brls::Header, gyroMouseHeader, "gyro_mouse_header");
     BRLS_BIND(brls::Slider, gyroMouseSlider, "gyro_mouse_slider");
     BRLS_BIND(brls::BooleanCell, writeLog, "writeLog");
@@ -72,6 +74,7 @@ class SettingsTab : public brls::Box {
     static brls::View* create();
 
   private:
+    void setupHotkeyCell(brls::DetailCell* cell, const ButtonHotkey& hotkey);
     void setupButtonsSelectorCell(brls::DetailCell* cell,
                                   std::vector<brls::ControllerButton> buttons);
     std::string getTextFromButtons(std::vector<brls::ControllerButton> buttons);

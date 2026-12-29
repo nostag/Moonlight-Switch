@@ -79,6 +79,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
     void setRumbleEnabled(bool enabled);
+    void toggleGyroMouse() { setGyroMouseActive(!gyroMouseActive); }
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -93,18 +94,18 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     RumbleValues rumbleCache[GAMEPADS_MAX];
     bool rumbleEnabled = true;
     GamepadState lastGamepadStates[GAMEPADS_MAX];
-    ComboHold comboHolds[GAMEPADS_MAX][3];
+    ComboHold comboHolds[GAMEPADS_MAX][5];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;
     brls::Point desktopMouseRemainder = {0, 0};
     std::chrono::steady_clock::time_point lastGyroMouseEvent = {};
-    // The gyro cursor is switched on by pressing L3 and R3 together and goes
-    // off by itself once neither has been touched for a while.
+    // The gyro cursor is switched on by its hotkey and goes off by itself
+    // once neither L3 nor R3 has been touched for a while.
     std::atomic<bool> gyroMouseActive = false;
     std::chrono::steady_clock::time_point lastGyroMouseClick = {};
-    ComboHold gyroMouseCombo;
+    uint32_t gyroMouseButtons = 0;
     uint32_t gyroMouseHeldBack = 0;
     bool gyroMouseLeftDown = false;
     bool gyroMouseRightDown = false;

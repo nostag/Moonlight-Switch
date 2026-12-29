@@ -11,8 +11,9 @@
 
 using namespace brls;
 
-StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
-    : streamView(streamView) {
+StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView,
+                                             bool openKeyboard)
+    : streamView(streamView), openKeyboardOnFocus(openKeyboard) {
     this->inflateFromXMLRes("xml/views/stream_input_overlay.xml");
 
     inner->setHideHighlightBackground(true);
@@ -47,6 +48,16 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
 
 void StreamingInputOverlay::onFocusGained() {
     View::onFocusGained();
+    if (openKeyboardOnFocus) {
+        openKeyboardOnFocus = false;
+        // Opened after this focus change has finished, so the keyboard can
+        // take the focus.
+        brls::sync([this] {
+            if (!isKeyboardOpen)
+                toggleKeyboard();
+        });
+        return;
+    }
     Application::giveFocus(this);
 }
 

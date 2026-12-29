@@ -15,6 +15,7 @@
 #include "SystemButtonSettings.hpp"
 #include "helper.hpp"
 #include "button_selecting_dialog.hpp"
+#include "hotkey_recording_dialog.hpp"
 #include "mapping_layout_editor.hpp"
 #include "halfcon_mapping_view.hpp"
 #include "UpscalingSupport.hpp"
@@ -841,11 +842,38 @@ SettingsTab::SettingsTab() {
     mouseSpeedSlider->setProgress(mouseProgress);
     setupMouseScrollSettings(mouseScrollHeader, mouseScrollSlider);
 
-    gyroMouse->init("settings/gyro_mouse"_i18n,
-                    Settings::instance().gyro_mouse(),
-                    [](bool value) {
-                        Settings::instance().set_gyro_mouse(value);
-                    });
+    gyroMouseHotkey->setText("settings/gyro_mouse_hotkey"_i18n);
+    setupHotkeyCell(gyroMouseHotkey, Settings::instance().gyro_mouse_hotkey());
+    gyroMouseHotkey->registerClickAction([this](View* view) {
+        auto* dialog = HotkeyRecordingDialog::create(
+            "settings/hotkey_setup_message"_i18n, [this](ButtonHotkey hotkey) {
+                Settings::instance().set_gyro_mouse_hotkey(hotkey);
+                setupHotkeyCell(gyroMouseHotkey, hotkey);
+            });
+        dialog->open();
+        return true;
+    });
+
+    gyroMouseMode->init(
+        "settings/gyro_mouse_mode"_i18n,
+        {"settings/gyro_mouse_mode_auto"_i18n,
+         "settings/gyro_mouse_mode_pointer"_i18n,
+         "settings/gyro_mouse_mode_tilt"_i18n},
+        (int)Settings::instance().gyro_mouse_mode(), [](int selected) {
+            Settings::instance().set_gyro_mouse_mode((GyroMouseMode)selected);
+        });
+
+    keyboardHotkey->setText("settings/keyboard_hotkey"_i18n);
+    setupHotkeyCell(keyboardHotkey, Settings::instance().keyboard_hotkey());
+    keyboardHotkey->registerClickAction([this](View* view) {
+        auto* dialog = HotkeyRecordingDialog::create(
+            "settings/hotkey_setup_message"_i18n, [this](ButtonHotkey hotkey) {
+                Settings::instance().set_keyboard_hotkey(hotkey);
+                setupHotkeyCell(keyboardHotkey, hotkey);
+            });
+        dialog->open();
+        return true;
+    });
 
     gyroMouseSlider->getProgressEvent()->subscribe([this](float value) {
         Settings::instance().set_gyro_mouse_sensitivity(int(value * 100));
@@ -878,7 +906,6 @@ void SettingsTab::willAppear(bool resetState)
     Box::willAppear(resetState);
     mouseSpeedSlider->setProgress(Settings::instance().get_mouse_speed_multiplier() / 100.0f);
     refreshMouseScrollSettings(mouseScrollSlider);
-    gyroMouse->setOn(Settings::instance().gyro_mouse(), false);
     gyroMouseSlider->setProgress(Settings::instance().get_gyro_mouse_sensitivity() / 100.0f);
 }
 
@@ -898,6 +925,14 @@ void SettingsTab::updateDeadZoneItems() {
         deadzoneStickRight->setDetailTextColor(Application::getTheme()["brls/text_disabled"]);
         deadzoneStickRight->setDetailText("hints/off"_i18n);
     }
+}
+
+void SettingsTab::setupHotkeyCell(brls::DetailCell* cell,
+                                  const ButtonHotkey& hotkey) {
+    cell->setDetailText(hotkeyText(hotkey));
+    cell->setDetailTextColor(hotkey.empty()
+                                 ? Application::getTheme()["brls/text_disabled"]
+                                 : Application::getTheme()["brls/accent"]);
 }
 
 void SettingsTab::setupButtonsSelectorCell(

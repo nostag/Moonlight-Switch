@@ -175,6 +175,39 @@ void Settings::set_mouse_speed_multiplier(int mouse_speed_multiplier)
 #endif
 }
 
+namespace {
+// Stored as an array of steps, each an array of button numbers.
+ButtonHotkey hotkeyFromJson(json_t* json) {
+    ButtonHotkey hotkey;
+    for (size_t i = 0; i < json_array_size(json); i++) {
+        json_t* j_step = json_array_get(json, i);
+        std::vector<brls::ControllerButton> step;
+        for (size_t k = 0; k < json_array_size(j_step); k++) {
+            json_t* j_button = json_array_get(j_step, k);
+            if (json_typeof(j_button) != JSON_INTEGER)
+                continue;
+            int button = (int)json_integer_value(j_button);
+            if (button >= 0 && button < brls::_BUTTON_MAX)
+                step.push_back((brls::ControllerButton)button);
+        }
+        if (!step.empty())
+            hotkey.push_back(step);
+    }
+    return hotkey;
+}
+
+json_t* hotkeyToJson(const ButtonHotkey& hotkey) {
+    json_t* json = json_array();
+    for (auto& step : hotkey) {
+        json_t* j_step = json_array();
+        for (auto button : step)
+            json_array_append_new(j_step, json_integer(button));
+        json_array_append_new(json, j_step);
+    }
+    return json;
+}
+}
+
 void Settings::set_gyro_mouse_sensitivity(int value)
 {
     m_gyro_mouse_sensitivity = std::clamp(value, 0, 100);
@@ -440,8 +473,20 @@ void Settings::load() {
                 m_swap_mouse_scroll = json_typeof(swap_mouse_scroll) == JSON_TRUE;
             }
             
-            if (json_t* gyro_mouse = json_object_get(settings, "gyro_mouse")) {
-                m_gyro_mouse = json_typeof(gyro_mouse) == JSON_TRUE;
+            if (json_t* hotkey = json_object_get(settings, "gyro_mouse_hotkey")) {
+                m_gyro_mouse_hotkey = hotkeyFromJson(hotkey);
+            }
+
+            if (json_t* hotkey = json_object_get(settings, "keyboard_hotkey")) {
+                m_keyboard_hotkey = hotkeyFromJson(hotkey);
+            }
+
+            if (json_t* gyro_mouse_mode = json_object_get(settings, "gyro_mouse_mode")) {
+                if (json_typeof(gyro_mouse_mode) == JSON_INTEGER) {
+                    int mode = (int)json_integer_value(gyro_mouse_mode);
+                    if (mode >= 0 && mode <= (int)GyroMouseMode::TILT)
+                        m_gyro_mouse_mode = (GyroMouseMode)mode;
+                }
             }
 
             if (json_t* gyro_mouse_sensitivity = json_object_get(settings, "gyro_mouse_sensitivity")) {
@@ -731,7 +776,9 @@ void Settings::save()
             json_object_set_new(settings, "touchscreen_mouse_mode", m_touchscreen_mouse_mode ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_keys", m_swap_mouse_keys ? json_true() : json_false());
             json_object_set_new(settings, "swap_mouse_scroll", m_swap_mouse_scroll ? json_true() : json_false());
-            json_object_set_new(settings, "gyro_mouse", m_gyro_mouse ? json_true() : json_false());
+            json_object_set_new(settings, "gyro_mouse_hotkey", hotkeyToJson(m_gyro_mouse_hotkey));
+            json_object_set_new(settings, "keyboard_hotkey", hotkeyToJson(m_keyboard_hotkey));
+            json_object_set_new(settings, "gyro_mouse_mode", json_integer((int)m_gyro_mouse_mode));
             json_object_set_new(settings, "gyro_mouse_sensitivity", json_integer(m_gyro_mouse_sensitivity));
             json_object_set_new(settings, "volume_amplification", m_volume_amplification ? json_true() : json_false());
             json_object_set_new(settings, "stream_volume", json_integer(m_volume));

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ButtonHotkey.hpp"
 #include "Singleton.hpp"
 #include <borealis.hpp>
 #include <map>
@@ -35,6 +36,13 @@ struct KeyMappingLayout {
     std::string title;
     bool editable;
     std::map<int, int> mapping;
+};
+
+// How turning the controller moves the gyro cursor.
+enum class GyroMouseMode : int {
+    AUTO = 0,    // POINTER when docked, TILT in handheld mode
+    POINTER = 1, // turn left or right, tilt the top up or down
+    TILT = 2,    // tilt sideways like a steering wheel, top away is up
 };
 
 struct KeyComboOptions {
@@ -279,8 +287,14 @@ class Settings : public Singleton<Settings> {
     void set_swap_mouse_scroll(bool swap_mouse_scroll) { m_swap_mouse_scroll = swap_mouse_scroll; }
     [[nodiscard]] bool swap_mouse_scroll() const { return m_swap_mouse_scroll; }
 
-    void set_gyro_mouse(bool gyro_mouse) { m_gyro_mouse = gyro_mouse; }
-    [[nodiscard]] bool gyro_mouse() const { return m_gyro_mouse; }
+    void set_gyro_mouse_hotkey(ButtonHotkey hotkey) { m_gyro_mouse_hotkey = std::move(hotkey); }
+    [[nodiscard]] const ButtonHotkey& gyro_mouse_hotkey() const { return m_gyro_mouse_hotkey; }
+
+    void set_keyboard_hotkey(ButtonHotkey hotkey) { m_keyboard_hotkey = std::move(hotkey); }
+    [[nodiscard]] const ButtonHotkey& keyboard_hotkey() const { return m_keyboard_hotkey; }
+
+    void set_gyro_mouse_mode(GyroMouseMode mode) { m_gyro_mouse_mode = mode; }
+    [[nodiscard]] GyroMouseMode gyro_mouse_mode() const { return m_gyro_mouse_mode; }
 
     void set_gyro_mouse_sensitivity(int value);
     [[nodiscard]] int get_gyro_mouse_sensitivity() const { return m_gyro_mouse_sensitivity; }
@@ -398,7 +412,11 @@ class Settings : public Singleton<Settings> {
     bool m_touchscreen_mouse_mode = false;
     bool m_swap_mouse_keys = false;
     bool m_swap_mouse_scroll = false;
-    bool m_gyro_mouse = false;
+    ButtonHotkey m_gyro_mouse_hotkey = {
+        { brls::ControllerButton::BUTTON_LSB, brls::ControllerButton::BUTTON_RSB },
+    };
+    ButtonHotkey m_keyboard_hotkey = {};
+    GyroMouseMode m_gyro_mouse_mode = GyroMouseMode::AUTO;
     int m_gyro_mouse_sensitivity = 26;
     int m_rumble_force = 100;
     int m_volume = 100;

@@ -99,9 +99,6 @@
                 height="84"
                 grow="1"/>
 
-            <brls:BooleanCell
-                id="gyro_mouse"/>
-
             <brls:Header
                 id="gyro_mouse_header"
                 title="@i18n/settings/gyro_mouse_sensitivity"
