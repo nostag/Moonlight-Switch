@@ -779,14 +779,18 @@ void StreamingView::handleMouseInputCombo() {
 }
 
 void StreamingView::handleHotkeys() {
-    if (!this->focused)
-        return;
-
     ControllerState state{};
     Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
         &state);
     const uint32_t buttons = controllerButtonsMask(state);
     const auto now = std::chrono::steady_clock::now();
+
+    if (!this->focused) {
+        // A hotkey that just closed an overlay mustn't open it again here.
+        gyroMouseHotkeyMatcher.hold(buttons);
+        keyboardHotkeyMatcher.hold(buttons);
+        return;
+    }
 
     if (gyroMouseHotkeyMatcher.update(Settings::instance().gyro_mouse_hotkey(),
                                       buttons, now))

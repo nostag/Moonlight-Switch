@@ -101,14 +101,11 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::map<uint32_t, bool> activeTouchIDs;
     brls::Point desktopMouseRemainder = {0, 0};
     std::chrono::steady_clock::time_point lastGyroMouseEvent = {};
-    // The gyro cursor is switched on by its hotkey and goes off by itself
-    // once neither L3 nor R3 has been touched for a while.
+    // The gyro cursor is switched on and off by its hotkey.
     std::atomic<bool> gyroMouseActive = false;
-    std::chrono::steady_clock::time_point lastGyroMouseClick = {};
     uint32_t gyroMouseButtons = 0;
     uint32_t gyroMouseHeldBack = 0;
-    bool gyroMouseLeftDown = false;
-    bool gyroMouseRightDown = false;
+    uint32_t gyroMouseDown = 0;
     brls::Point desktopScrollRemainder = {0, 0};
     brls::Point scrollLogInput = {0, 0};
     int64_t scrollLogSentX = 0;

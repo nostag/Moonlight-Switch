@@ -218,7 +218,7 @@
         "logout": "Cerrar sesión",
         "mouse_input": "Activar modo ratón",
         "mouse_speed": "Aceleración del ratón",
-        "gyro_mouse_on": "Cursor por giroscopio activado: L3 clic izquierdo, R3 clic derecho",
+        "gyro_mouse_on": "Cursor por giroscopio activado: B clic izquierdo, A clic derecho, Y clic medio",
         "gyro_mouse_off": "Cursor por giroscopio desactivado",
         "options": "Ajustes",
         "oversize_keyframes": "Los fotogramas clave del host son demasiado grandes para el decodificador. Baja la tasa de bits.",

@@ -25,6 +25,9 @@ class HotkeyMatcher {
     // Returns true on the frame the last step of the hotkey is completed.
     bool update(const ButtonHotkey& hotkey, uint32_t buttons,
                 std::chrono::steady_clock::time_point now);
+    // Buttons down now don't count until they are let go, for frames where
+    // the hotkey isn't being watched, like while another screen is open.
+    void hold(uint32_t buttons);
 
   private:
     size_t step = 0;

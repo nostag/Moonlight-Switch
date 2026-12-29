@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include "ButtonHotkey.hpp"
 #include "keyboard_view.hpp"
 #include "streaming_view.hpp"
 #include <borealis.hpp>
@@ -29,6 +30,9 @@ class StreamingInputOverlay : public brls::Box {
     bool isKeyboardOpen = false;
     bool hideHints = false;
     bool openKeyboardOnFocus = false;
+    // Opened by the keyboard hotkey, the same hotkey closes it.
+    bool closeWithKeyboardHotkey = false;
+    HotkeyMatcher keyboardHotkeyMatcher;
 
     void toggleKeyboard();
     void refreshKeyboard();

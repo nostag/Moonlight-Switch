@@ -50,6 +50,12 @@ std::string hotkeyText(const ButtonHotkey& hotkey) {
     return text;
 }
 
+void HotkeyMatcher::hold(uint32_t buttons) {
+    step = 0;
+    last = buttons;
+    waitRelease |= buttons;
+}
+
 bool HotkeyMatcher::update(const ButtonHotkey& hotkey, uint32_t buttons,
                            std::chrono::steady_clock::time_point now) {
     const uint32_t pressed = buttons & ~last;

@@ -35,9 +35,17 @@ constexpr float GYRO_MOUSE_SMOOTHING = 6.0f;
 // reconnected; that reading is skipped instead of making the cursor jump.
 constexpr float GYRO_MOUSE_MAX_STEP = 0.1f;
 constexpr float RAD_TO_DEG = 57.2957795f;
-constexpr auto GYRO_MOUSE_IDLE_TIMEOUT = std::chrono::seconds(5);
-constexpr uint32_t GYRO_MOUSE_LEFT_BIT = 1U << brls::BUTTON_LSB;
-constexpr uint32_t GYRO_MOUSE_RIGHT_BIT = 1U << brls::BUTTON_RSB;
+// While the gyro cursor is on, these physical buttons are mouse buttons
+// instead of controller buttons.
+struct GyroMouseButton {
+    brls::ControllerButton button;
+    int mouseButton;
+};
+constexpr GyroMouseButton GYRO_MOUSE_BUTTONS[] = {
+    {brls::BUTTON_B, BUTTON_MOUSE_LEFT},
+    {brls::BUTTON_A, BUTTON_MOUSE_RIGHT},
+    {brls::BUTTON_Y, BUTTON_MOUSE_MIDDLE},
+};
 
 float applyGyroMouseCurve(float rate) {
     float magnitude = std::fabs(rate);
@@ -189,59 +197,47 @@ void MoonlightInputManager::setGyroMouseActive(bool active) {
         return;
     gyroMouseActive = active;
     lastGyroMouseEvent = {};
-    lastGyroMouseClick = std::chrono::steady_clock::now();
-    // L3 or R3 held while the cursor goes on or off, like a stick click in
-    // its hotkey, reaches neither the game nor the mouse until let go.
+    // A mouse button held while the cursor goes on or off, like one in its
+    // hotkey, reaches neither the game nor the PC until let go.
     gyroMouseHeldBack = gyroMouseButtons;
     if (!active) {
-        if (gyroMouseLeftDown)
-            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_LEFT);
-        if (gyroMouseRightDown)
-            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_RIGHT);
-        gyroMouseLeftDown = gyroMouseRightDown = false;
+        for (auto& mapping : GYRO_MOUSE_BUTTONS)
+            if (gyroMouseDown & (1U << mapping.button))
+                LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, mapping.mouseButton);
+        gyroMouseDown = 0;
     }
     brls::Application::notify(active ? "streaming/gyro_mouse_on"_i18n
                                      : "streaming/gyro_mouse_off"_i18n);
 }
 
-// While the gyro cursor is on, player one's physical L3 and R3 are the left
-// and right mouse buttons instead of stick clicks.
+// While the gyro cursor is on, player one's physical B, A and Y are the
+// left, right and middle mouse buttons.
 void MoonlightInputManager::handleGyroMouseButtons(
     brls::ControllerState& controller) {
-    const auto now = std::chrono::steady_clock::now();
-    const uint32_t buttons =
-        (controller.buttons[brls::BUTTON_LSB] ? GYRO_MOUSE_LEFT_BIT : 0) |
-        (controller.buttons[brls::BUTTON_RSB] ? GYRO_MOUSE_RIGHT_BIT : 0);
+    uint32_t buttons = 0;
+    for (auto& mapping : GYRO_MOUSE_BUTTONS)
+        if (controller.buttons[mapping.button])
+            buttons |= 1U << mapping.button;
     gyroMouseButtons = buttons;
     gyroMouseHeldBack &= buttons;
     const uint32_t usable = buttons & ~gyroMouseHeldBack;
 
-    if (!gyroMouseActive) {
-        controller.buttons[brls::BUTTON_LSB] = usable & GYRO_MOUSE_LEFT_BIT;
-        controller.buttons[brls::BUTTON_RSB] = usable & GYRO_MOUSE_RIGHT_BIT;
-        return;
-    }
+    for (auto& mapping : GYRO_MOUSE_BUTTONS) {
+        const uint32_t bit = 1U << mapping.button;
+        if (!gyroMouseActive) {
+            controller.buttons[mapping.button] = usable & bit;
+            continue;
+        }
 
-    controller.buttons[brls::BUTTON_LSB] = false;
-    controller.buttons[brls::BUTTON_RSB] = false;
-    if (buttons)
-        lastGyroMouseClick = now;
-
-    const bool left = usable & GYRO_MOUSE_LEFT_BIT;
-    const bool right = usable & GYRO_MOUSE_RIGHT_BIT;
-    if (left != gyroMouseLeftDown) {
-        gyroMouseLeftDown = left;
-        LiSendMouseButtonEvent(left ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE,
-                               BUTTON_MOUSE_LEFT);
+        controller.buttons[mapping.button] = false;
+        const bool down = usable & bit;
+        if (down != bool(gyroMouseDown & bit)) {
+            gyroMouseDown ^= bit;
+            LiSendMouseButtonEvent(down ? BUTTON_ACTION_PRESS
+                                        : BUTTON_ACTION_RELEASE,
+                                   mapping.mouseButton);
+        }
     }
-    if (right != gyroMouseRightDown) {
-        gyroMouseRightDown = right;
-        LiSendMouseButtonEvent(right ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE,
-                               BUTTON_MOUSE_RIGHT);
-    }
-
-    if (!buttons && now - lastGyroMouseClick >= GYRO_MOUSE_IDLE_TIMEOUT)
-        setGyroMouseActive(false);
 }
 
 void MoonlightInputManager::handleDesktopMouseScroll(brls::Point scroll) {

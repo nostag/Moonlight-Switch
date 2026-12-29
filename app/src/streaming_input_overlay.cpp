@@ -7,13 +7,23 @@
 
 #include "streaming_input_overlay.hpp"
 #include "InputManager.hpp"
+#include "Settings.hpp"
 #include <Limelight.h>
 
 using namespace brls;
 
 StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView,
                                              bool openKeyboard)
-    : streamView(streamView), openKeyboardOnFocus(openKeyboard) {
+    : streamView(streamView), openKeyboardOnFocus(openKeyboard),
+      closeWithKeyboardHotkey(openKeyboard) {
+    if (closeWithKeyboardHotkey) {
+        // The hotkey that opened this is still held and doesn't close it.
+        ControllerState state{};
+        Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
+            &state);
+        keyboardHotkeyMatcher.hold(controllerButtonsMask(state));
+    }
+
     this->inflateFromXMLRes("xml/views/stream_input_overlay.xml");
 
     inner->setHideHighlightBackground(true);
@@ -64,6 +74,19 @@ void StreamingInputOverlay::onFocusGained() {
 void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
                                  float height, Style style, FrameContext* ctx) {
     Box::draw(vg, x, y, width, height, style, ctx);
+
+    if (closeWithKeyboardHotkey) {
+        ControllerState state{};
+        Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
+            &state);
+        if (keyboardHotkeyMatcher.update(Settings::instance().keyboard_hotkey(),
+                                         controllerButtonsMask(state),
+                                         std::chrono::steady_clock::now())) {
+            closeWithKeyboardHotkey = false;
+            this->dismiss();
+            return;
+        }
+    }
 
     // Keyboard
     if (keyboard) {

@@ -218,7 +218,7 @@
         "logout": "Logout",
         "mouse_input": "Enter mouse input mode",
         "mouse_speed": "Mouse acceleration",
-        "gyro_mouse_on": "Gyroscope cursor on: L3 left click, R3 right click",
+        "gyro_mouse_on": "Gyroscope cursor on: B left click, A right click, Y middle click",
         "gyro_mouse_off": "Gyroscope cursor off",
         "options": "Options",
         "oversize_keyframes": "The host's keyframes are too big for the decoder. Lower the bitrate.",
