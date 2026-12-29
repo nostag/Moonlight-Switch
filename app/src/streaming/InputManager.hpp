@@ -100,6 +100,14 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     std::map<uint32_t, bool> activeTouchIDs;
     brls::Point desktopMouseRemainder = {0, 0};
     std::chrono::steady_clock::time_point lastGyroMouseEvent = {};
+    // The gyro cursor is switched on by pressing L3 and R3 together and goes
+    // off by itself once neither has been touched for a while.
+    std::atomic<bool> gyroMouseActive = false;
+    std::chrono::steady_clock::time_point lastGyroMouseClick = {};
+    ComboHold gyroMouseCombo;
+    uint32_t gyroMouseHeldBack = 0;
+    bool gyroMouseLeftDown = false;
+    bool gyroMouseRightDown = false;
     brls::Point desktopScrollRemainder = {0, 0};
     brls::Point scrollLogInput = {0, 0};
     int64_t scrollLogSentX = 0;
@@ -121,6 +129,8 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void sendRelativeMouseMove(brls::Point offset);
     void handleDesktopMouseScroll(brls::Point scroll);
     void handleGyroMouse(const brls::SensorEvent& event);
+    void handleGyroMouseButtons(brls::ControllerState& controller);
+    void setGyroMouseActive(bool active);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
     void holdBackLocalCombos(int controllerNum, brls::ControllerState& controller);

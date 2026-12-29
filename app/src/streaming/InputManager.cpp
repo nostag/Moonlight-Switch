@@ -35,6 +35,10 @@ constexpr float GYRO_MOUSE_SMOOTHING = 6.0f;
 // reconnected; that reading is skipped instead of making the cursor jump.
 constexpr float GYRO_MOUSE_MAX_STEP = 0.1f;
 constexpr float RAD_TO_DEG = 57.2957795f;
+constexpr auto GYRO_MOUSE_IDLE_TIMEOUT = std::chrono::seconds(5);
+constexpr uint32_t GYRO_MOUSE_LEFT_BIT = 1U << brls::BUTTON_LSB;
+constexpr uint32_t GYRO_MOUSE_RIGHT_BIT = 1U << brls::BUTTON_RSB;
+constexpr uint32_t GYRO_MOUSE_COMBO = GYRO_MOUSE_LEFT_BIT | GYRO_MOUSE_RIGHT_BIT;
 
 float applyGyroMouseCurve(float rate) {
     float magnitude = std::fabs(rate);
@@ -119,7 +123,8 @@ MoonlightInputManager::MoonlightInputManager() {
                     // Player one's gyro steers the PC cursor instead of the
                     // virtual controller, so games don't get both at once.
                     if (event.controllerIndex == 0 &&
-                        Settings::instance().gyro_mouse()) {
+                        Settings::instance().gyro_mouse() &&
+                        gyroMouseActive) {
                         handleGyroMouse(event);
                         break;
                     }
@@ -144,16 +149,94 @@ void MoonlightInputManager::handleGyroMouse(const brls::SensorEvent& event) {
     if (dt <= 0.f || dt > GYRO_MOUSE_MAX_STEP)
         return;
 
-    // SensorEvent follows SDL's axes: x is pitch (tilting up is positive) and
-    // y is yaw (turning left is positive). Screen y grows downwards.
+    // SensorEvent follows SDL's axes, where a positive rate turns
+    // counterclockwise: x is pitch (top edge towards the player) and z is
+    // roll (as seen by the player). Tilting the top away moves the cursor
+    // up and tilting the right side down moves it right, like a steering
+    // wheel. Screen y grows downwards.
     float pitch = applyGyroMouseCurve(event.data[0] * RAD_TO_DEG);
-    float yaw = applyGyroMouseCurve(event.data[1] * RAD_TO_DEG);
-    if (pitch == 0.f && yaw == 0.f)
+    float roll = applyGyroMouseCurve(event.data[2] * RAD_TO_DEG);
+    if (pitch == 0.f && roll == 0.f)
         return;
 
     float pixelsPerDegree = Settings::instance().gyro_mouse_pixels_per_degree();
-    sendRelativeMouseMove(brls::Point(-yaw * dt * pixelsPerDegree,
-                                      -pitch * dt * pixelsPerDegree));
+    sendRelativeMouseMove(brls::Point(-roll * dt * pixelsPerDegree,
+                                      pitch * dt * pixelsPerDegree));
+}
+
+void MoonlightInputManager::setGyroMouseActive(bool active) {
+    if (gyroMouseActive == active)
+        return;
+    gyroMouseActive = active;
+    lastGyroMouseEvent = {};
+    gyroMouseCombo = {};
+    if (!active) {
+        if (gyroMouseLeftDown)
+            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_LEFT);
+        if (gyroMouseRightDown)
+            LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_MOUSE_RIGHT);
+        gyroMouseLeftDown = gyroMouseRightDown = false;
+        gyroMouseHeldBack = 0;
+    }
+    brls::Application::notify(active ? "streaming/gyro_mouse_on"_i18n
+                                     : "streaming/gyro_mouse_off"_i18n);
+}
+
+// Player one's physical L3 and R3: pressed together they switch the gyro
+// cursor on, and while it is on they are the left and right mouse buttons
+// instead of stick clicks.
+void MoonlightInputManager::handleGyroMouseButtons(
+    brls::ControllerState& controller) {
+    if (!Settings::instance().gyro_mouse()) {
+        setGyroMouseActive(false);
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    const uint32_t buttons =
+        (controller.buttons[brls::BUTTON_LSB] ? GYRO_MOUSE_LEFT_BIT : 0) |
+        (controller.buttons[brls::BUTTON_RSB] ? GYRO_MOUSE_RIGHT_BIT : 0);
+
+    if (!gyroMouseActive) {
+        // Hold the pair back from the host like the overlay combo, so turning
+        // the cursor on doesn't also click both sticks in the game.
+        const uint32_t forwarded =
+            gyroMouseCombo.update(buttons, GYRO_MOUSE_COMBO, now);
+        if (buttons == GYRO_MOUSE_COMBO) {
+            setGyroMouseActive(true);
+            lastGyroMouseClick = now;
+            // The buttons that switched it on don't click until let go.
+            gyroMouseHeldBack = GYRO_MOUSE_COMBO;
+        } else {
+            controller.buttons[brls::BUTTON_LSB] = forwarded & GYRO_MOUSE_LEFT_BIT;
+            controller.buttons[brls::BUTTON_RSB] = forwarded & GYRO_MOUSE_RIGHT_BIT;
+            return;
+        }
+    }
+
+    controller.buttons[brls::BUTTON_LSB] = false;
+    controller.buttons[brls::BUTTON_RSB] = false;
+
+    gyroMouseHeldBack &= buttons;
+    const uint32_t clicks = buttons & ~gyroMouseHeldBack;
+    if (buttons)
+        lastGyroMouseClick = now;
+
+    const bool left = clicks & GYRO_MOUSE_LEFT_BIT;
+    const bool right = clicks & GYRO_MOUSE_RIGHT_BIT;
+    if (left != gyroMouseLeftDown) {
+        gyroMouseLeftDown = left;
+        LiSendMouseButtonEvent(left ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE,
+                               BUTTON_MOUSE_LEFT);
+    }
+    if (right != gyroMouseRightDown) {
+        gyroMouseRightDown = right;
+        LiSendMouseButtonEvent(right ? BUTTON_ACTION_PRESS : BUTTON_ACTION_RELEASE,
+                               BUTTON_MOUSE_RIGHT);
+    }
+
+    if (!buttons && now - lastGyroMouseClick >= GYRO_MOUSE_IDLE_TIMEOUT)
+        setGyroMouseActive(false);
 }
 
 void MoonlightInputManager::handleDesktopMouseScroll(brls::Point scroll) {
@@ -374,6 +457,7 @@ void MoonlightInputManager::dropInput() {
         return;
 
     desktopMouseRemainder = {0, 0};
+    setGyroMouseActive(false);
     lastGyroMouseEvent = {};
     desktopScrollRemainder = {0, 0};
     scrollLogInput = {0, 0};
@@ -425,6 +509,8 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
     brls::Application::getPlatform()->getInputManager()->updateControllerState(&rawController, controllerNum);
     holdBackHeldWhileDisabled(controllerNum, rawController);
     holdBackLocalCombos(controllerNum, rawController);
+    if (controllerNum == 0)
+        handleGyroMouseButtons(rawController);
 #ifdef __SWITCH__
     auto* switchInput = static_cast<brls::SwitchInputManager*>(brls::Application::getPlatform()->getInputManager());
     controller = switchInput->isHalfJoyConMappingActive(controllerNum) ? rawController : mapController(rawController);
