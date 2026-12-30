@@ -35,6 +35,19 @@ constexpr float GYRO_MOUSE_SMOOTHING = 6.0f;
 // reconnected; that reading is skipped instead of making the cursor jump.
 constexpr float GYRO_MOUSE_MAX_STEP = 0.1f;
 constexpr float RAD_TO_DEG = 57.2957795f;
+
+float applyGyroMouseCurve(float rate) {
+    float magnitude = std::fabs(rate);
+    if (magnitude < GYRO_MOUSE_DEADZONE)
+        return 0.f;
+    if (magnitude < GYRO_MOUSE_SMOOTHING) {
+        float t = (magnitude - GYRO_MOUSE_DEADZONE) /
+                  (GYRO_MOUSE_SMOOTHING - GYRO_MOUSE_DEADZONE);
+        return rate * t;
+    }
+    return rate;
+}
+
 // Moonlight's mouse button for each GyroMouseClick.
 constexpr int GYRO_MOUSE_CLICK_BUTTONS[GYRO_MOUSE_CLICKS] = {
     BUTTON_MOUSE_LEFT, BUTTON_MOUSE_RIGHT, BUTTON_MOUSE_MIDDLE};
