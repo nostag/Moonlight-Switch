@@ -65,6 +65,11 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
     BRLS_BIND(brls::DetailCell, gyroMouseHotkey, "gyro_mouse_hotkey");
     BRLS_BIND(brls::SelectorCell, gyroMouseMode, "gyro_mouse_mode");
+    BRLS_BIND(brls::SelectorCell, gyroMouseLeftClick, "gyro_mouse_left_click");
+    BRLS_BIND(brls::SelectorCell, gyroMouseRightClick, "gyro_mouse_right_click");
+    BRLS_BIND(brls::SelectorCell, gyroMouseMiddleClick, "gyro_mouse_middle_click");
+    BRLS_BIND(brls::BooleanCell, gyroMouseInvertX, "gyro_mouse_invert_x");
+    BRLS_BIND(brls::BooleanCell, gyroMouseInvertY, "gyro_mouse_invert_y");
     BRLS_BIND(brls::DetailCell, keyboardHotkey, "keyboard_hotkey");
     BRLS_BIND(brls::Header, gyroMouseHeader, "gyro_mouse_header");
     BRLS_BIND(brls::Slider, gyroMouseSlider, "gyro_mouse_slider");

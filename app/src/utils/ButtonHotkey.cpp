@@ -35,7 +35,7 @@ uint32_t controllerButtonsMask(const brls::ControllerState& state) {
 
 std::string hotkeyText(const ButtonHotkey& hotkey) {
     if (hotkey.empty())
-        return "hints/off"_i18n;
+        return "settings/hotkey_none"_i18n;
 
     std::string text;
     for (size_t step = 0; step < hotkey.size(); step++) {

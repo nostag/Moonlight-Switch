@@ -856,12 +856,55 @@ SettingsTab::SettingsTab() {
 
     gyroMouseMode->init(
         "settings/gyro_mouse_mode"_i18n,
-        {"settings/gyro_mouse_mode_auto"_i18n,
+        {"settings/gyro_mouse_mode_joystick"_i18n,
          "settings/gyro_mouse_mode_pointer"_i18n,
          "settings/gyro_mouse_mode_tilt"_i18n},
         (int)Settings::instance().gyro_mouse_mode(), [](int selected) {
             Settings::instance().set_gyro_mouse_mode((GyroMouseMode)selected);
         });
+
+    // Buttons a click can be put on; the first choice is none.
+    static const std::vector<brls::ControllerButton> clickChoices = {
+        brls::BUTTON_A,     brls::BUTTON_B,    brls::BUTTON_X,
+        brls::BUTTON_Y,     brls::BUTTON_LB,   brls::BUTTON_RB,
+        brls::BUTTON_LT,    brls::BUTTON_RT,   brls::BUTTON_LSB,
+        brls::BUTTON_RSB,   brls::BUTTON_START, brls::BUTTON_BACK,
+        brls::BUTTON_UP,    brls::BUTTON_DOWN, brls::BUTTON_LEFT,
+        brls::BUTTON_RIGHT,
+    };
+    std::vector<std::string> clickNames = {"settings/hotkey_none"_i18n};
+    for (auto button : clickChoices)
+        clickNames.push_back(brls::Hint::getKeyIcon(button, true));
+
+    auto setupClickCell = [clickNames](brls::SelectorCell* cell, std::string title,
+                                       GyroMouseClick click) {
+        int current = Settings::instance().gyro_mouse_click_button(click);
+        int selected = 0;
+        for (size_t i = 0; i < clickChoices.size(); i++)
+            if (clickChoices[i] == current)
+                selected = (int)i + 1;
+        cell->init(title, clickNames, selected, [click](int choice) {
+            Settings::instance().set_gyro_mouse_click_button(
+                click, choice == 0 ? -1 : (int)clickChoices[choice - 1]);
+        });
+    };
+    setupClickCell(gyroMouseLeftClick, "settings/gyro_mouse_left_click"_i18n,
+                   GyroMouseClick::LEFT);
+    setupClickCell(gyroMouseRightClick, "settings/gyro_mouse_right_click"_i18n,
+                   GyroMouseClick::RIGHT);
+    setupClickCell(gyroMouseMiddleClick, "settings/gyro_mouse_middle_click"_i18n,
+                   GyroMouseClick::MIDDLE);
+
+    gyroMouseInvertX->init("settings/gyro_mouse_invert_x"_i18n,
+                           Settings::instance().gyro_mouse_invert_x(),
+                           [](bool value) {
+                               Settings::instance().set_gyro_mouse_invert_x(value);
+                           });
+    gyroMouseInvertY->init("settings/gyro_mouse_invert_y"_i18n,
+                           Settings::instance().gyro_mouse_invert_y(),
+                           [](bool value) {
+                               Settings::instance().set_gyro_mouse_invert_y(value);
+                           });
 
     keyboardHotkey->setText("settings/keyboard_hotkey"_i18n);
     setupHotkeyCell(keyboardHotkey, Settings::instance().keyboard_hotkey());
@@ -877,10 +920,8 @@ SettingsTab::SettingsTab() {
 
     gyroMouseSlider->getProgressEvent()->subscribe([this](float value) {
         Settings::instance().set_gyro_mouse_sensitivity(int(value * 100));
-        std::stringstream stream;
-        stream << std::fixed << std::setprecision(0)
-               << Settings::instance().gyro_mouse_pixels_per_degree();
-        gyroMouseHeader->setSubtitle(stream.str() + " px/°");
+        gyroMouseHeader->setSubtitle(
+            std::to_string(Settings::instance().get_gyro_mouse_sensitivity()));
     });
     gyroMouseSlider->setProgress(
         Settings::instance().get_gyro_mouse_sensitivity() / 100.0f);
