@@ -546,6 +546,17 @@ void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
     follow_display_size();
 #endif
 
+#ifdef USE_DEKO3D_RENDERER
+    // The deko3d renderer sets its viewport in framebuffer pixels, but the
+    // size passed in is the view's, in UI units. Those only match in handheld
+    // mode; docked the framebuffer is 1920x1080 while the view stays 1280x720,
+    // so the video filled just the top-left part of the TV.
+    if (Application::windowWidth > 0 && Application::windowHeight > 0) {
+        width = (int)Application::windowWidth;
+        height = (int)Application::windowHeight;
+    }
+#endif
+
     if (m_video_decoder && m_video_renderer) {
         if (m_invalidate_renderer_pending) {
             m_invalidate_renderer_pending = false;
