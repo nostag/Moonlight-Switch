@@ -7,8 +7,6 @@
 
 #pragma once
 
-#include "ButtonHotkey.hpp"
-
 #include "gestures/fingers_gesture_recognizer.hpp"
 #include "keyboard_view.hpp"
 #include "loading_overlay.hpp"
@@ -82,9 +80,6 @@ class StreamingView : public brls::Box {
     void handleInput();
     void handleOverlayCombo();
     void handleMouseInputCombo();
-    void handleHotkeys();
-    HotkeyMatcher gyroMouseHotkeyMatcher;
-    HotkeyMatcher keyboardHotkeyMatcher;
     void handleDisconnectCombo();
     void addKeyboard();
     void removeKeyboard();

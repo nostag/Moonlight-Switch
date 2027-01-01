@@ -9,21 +9,35 @@
 #include "InputManager.hpp"
 #include "Settings.hpp"
 #include <Limelight.h>
+#include <cmath>
 
 using namespace brls;
 
-StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView,
-                                             bool openKeyboard)
-    : streamView(streamView), openKeyboardOnFocus(openKeyboard),
-      closeWithKeyboardHotkey(openKeyboard) {
-    if (closeWithKeyboardHotkey) {
-        // The hotkey that opened this is still held and doesn't close it.
-        ControllerState state{};
-        Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
-            &state);
-        keyboardHotkeyMatcher.hold(controllerButtonsMask(state));
-    }
+namespace {
+// Turning slower than this (degrees per second) is treated as hand tremor or
+// sensor drift, so a controller held still leaves the cursor still.
+constexpr float GYRO_DEADZONE = 1.0f;
+// Rates under this are scaled down smoothly instead of cut off, so slow,
+// precise movements work without a jump at the deadzone.
+constexpr float GYRO_SMOOTHING = 6.0f;
+// A longer gap between readings means the overlay was hidden or the
+// controller reconnected; that reading is skipped so the cursor doesn't jump.
+constexpr float GYRO_MAX_STEP = 0.1f;
+constexpr float RAD_TO_DEG = 57.2957795f;
 
+float applyGyroCurve(float rate) {
+    float magnitude = std::fabs(rate);
+    if (magnitude < GYRO_DEADZONE)
+        return 0.f;
+    if (magnitude < GYRO_SMOOTHING)
+        return rate * (magnitude - GYRO_DEADZONE) /
+               (GYRO_SMOOTHING - GYRO_DEADZONE);
+    return rate;
+}
+}
+
+StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
+    : streamView(streamView) {
     this->inflateFromXMLRes("xml/views/stream_input_overlay.xml");
 
     inner->setHideHighlightBackground(true);
@@ -54,39 +68,70 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView,
                               dismiss();
                               return true;
                           });
+
+    gyroSubscription = Application::getPlatform()
+                           ->getInputManager()
+                           ->getControllerSensorStateChanged()
+                           ->subscribe([this](SensorEvent event) {
+                               handleGyro(event);
+                           });
+}
+
+StreamingInputOverlay::~StreamingInputOverlay() {
+    Application::getPlatform()
+        ->getInputManager()
+        ->getControllerSensorStateChanged()
+        ->unsubscribe(gyroSubscription);
+}
+
+void StreamingInputOverlay::handleGyro(const SensorEvent& event) {
+    if (event.type != SensorEventType::GYRO || event.controllerIndex != 0)
+        return;
+
+    const auto now = std::chrono::steady_clock::now();
+    const auto last = lastGyroEvent;
+    lastGyroEvent = now;
+
+    // The stick doesn't move the cursor while the keyboard is open, and
+    // neither does the gyroscope.
+    if (isKeyboardOpen || last.time_since_epoch().count() == 0)
+        return;
+
+    const float dt = std::chrono::duration<float>(now - last).count();
+    if (dt <= 0.f || dt > GYRO_MAX_STEP)
+        return;
+
+    // SensorEvent follows SDL's axes: x is pitch (tilting the top up is
+    // positive) and y is yaw (turning left is positive). Screen y grows
+    // downwards, so turning left or tilting up moves the cursor left or up.
+    const float pitch = applyGyroCurve(event.data[0] * RAD_TO_DEG);
+    const float yaw = applyGyroCurve(event.data[1] * RAD_TO_DEG);
+    if (pitch == 0.f && yaw == 0.f)
+        return;
+
+    const float pixelsPerDegree =
+        Settings::instance().gyro_mouse_pixels_per_degree();
+    gyroRemainderX += -yaw * dt * pixelsPerDegree;
+    gyroRemainderY += -pitch * dt * pixelsPerDegree;
+
+    // The host takes whole pixels; the rest carries over to the next reading
+    // so slow turns still move the cursor.
+    const float moveX = std::trunc(gyroRemainderX);
+    const float moveY = std::trunc(gyroRemainderY);
+    gyroRemainderX -= moveX;
+    gyroRemainderY -= moveY;
+    if (moveX != 0.f || moveY != 0.f)
+        LiSendMouseMoveEvent((short)moveX, (short)moveY);
 }
 
 void StreamingInputOverlay::onFocusGained() {
     View::onFocusGained();
-    if (openKeyboardOnFocus) {
-        openKeyboardOnFocus = false;
-        // Opened after this focus change has finished, so the keyboard can
-        // take the focus.
-        brls::sync([this] {
-            if (!isKeyboardOpen)
-                toggleKeyboard();
-        });
-        return;
-    }
     Application::giveFocus(this);
 }
 
 void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
                                  float height, Style style, FrameContext* ctx) {
     Box::draw(vg, x, y, width, height, style, ctx);
-
-    if (closeWithKeyboardHotkey) {
-        ControllerState state{};
-        Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
-            &state);
-        if (keyboardHotkeyMatcher.update(Settings::instance().keyboard_hotkey(),
-                                         controllerButtonsMask(state),
-                                         std::chrono::steady_clock::now())) {
-            closeWithKeyboardHotkey = false;
-            this->dismiss();
-            return;
-        }
-    }
 
     // Keyboard
     if (keyboard) {

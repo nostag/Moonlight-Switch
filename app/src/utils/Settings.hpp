@@ -1,6 +1,5 @@
 #pragma once
 
-#include "ButtonHotkey.hpp"
 #include "Singleton.hpp"
 #include <borealis.hpp>
 #include <map>
@@ -37,17 +36,6 @@ struct KeyMappingLayout {
     bool editable;
     std::map<int, int> mapping;
 };
-
-// How turning the controller moves the gyro cursor.
-enum class GyroMouseMode : int {
-    JOYSTICK = 0, // held tilted, it keeps moving, faster the more it's tilted
-    POINTER = 1,  // moves while turning left or right, or tilting up or down
-    TILT = 2,     // moves while tilting sideways or tilting the top away
-};
-
-// Which mouse button a controller button is while the gyro cursor is on.
-enum class GyroMouseClick : int { LEFT = 0, RIGHT = 1, MIDDLE = 2 };
-constexpr int GYRO_MOUSE_CLICKS = 3;
 
 struct KeyComboOptions {
     int holdTime;
@@ -291,33 +279,9 @@ class Settings : public Singleton<Settings> {
     void set_swap_mouse_scroll(bool swap_mouse_scroll) { m_swap_mouse_scroll = swap_mouse_scroll; }
     [[nodiscard]] bool swap_mouse_scroll() const { return m_swap_mouse_scroll; }
 
-    void set_gyro_mouse_hotkey(ButtonHotkey hotkey) { m_gyro_mouse_hotkey = std::move(hotkey); }
-    [[nodiscard]] const ButtonHotkey& gyro_mouse_hotkey() const { return m_gyro_mouse_hotkey; }
-
-    void set_keyboard_hotkey(ButtonHotkey hotkey) { m_keyboard_hotkey = std::move(hotkey); }
-    [[nodiscard]] const ButtonHotkey& keyboard_hotkey() const { return m_keyboard_hotkey; }
-
-    void set_gyro_mouse_mode(GyroMouseMode mode) { m_gyro_mouse_mode = mode; }
-    [[nodiscard]] GyroMouseMode gyro_mouse_mode() const { return m_gyro_mouse_mode; }
-
-    void set_gyro_mouse_click_button(GyroMouseClick click, int button) {
-        m_gyro_mouse_click_buttons[(int)click] = button;
-    }
-    [[nodiscard]] int gyro_mouse_click_button(GyroMouseClick click) const {
-        return m_gyro_mouse_click_buttons[(int)click];
-    }
-
-    void set_gyro_mouse_invert_x(bool value) { m_gyro_mouse_invert_x = value; }
-    [[nodiscard]] bool gyro_mouse_invert_x() const { return m_gyro_mouse_invert_x; }
-    void set_gyro_mouse_invert_y(bool value) { m_gyro_mouse_invert_y = value; }
-    [[nodiscard]] bool gyro_mouse_invert_y() const { return m_gyro_mouse_invert_y; }
-
-    // Cursor pixels per second with the controller tilted all the way.
-    [[nodiscard]] float gyro_mouse_joystick_speed() const { return 100.0f + m_gyro_mouse_sensitivity / 100.0f * 2400.0f; }
-
     void set_gyro_mouse_sensitivity(int value);
     [[nodiscard]] int get_gyro_mouse_sensitivity() const { return m_gyro_mouse_sensitivity; }
-    // Cursor pixels for each degree the controller turns.
+    // Cursor pixels for each degree the controller turns in mouse input mode.
     [[nodiscard]] float gyro_mouse_pixels_per_degree() const { return 2.0f + m_gyro_mouse_sensitivity / 100.0f * 38.0f; }
 
     void set_guide_key_options(KeyComboOptions options) { m_guide_key_options = std::move(options); }
@@ -431,19 +395,6 @@ class Settings : public Singleton<Settings> {
     bool m_touchscreen_mouse_mode = false;
     bool m_swap_mouse_keys = false;
     bool m_swap_mouse_scroll = false;
-    ButtonHotkey m_gyro_mouse_hotkey = {
-        { brls::ControllerButton::BUTTON_LSB, brls::ControllerButton::BUTTON_RSB },
-    };
-    ButtonHotkey m_keyboard_hotkey = {};
-    GyroMouseMode m_gyro_mouse_mode = GyroMouseMode::JOYSTICK;
-    // -1 when that mouse button has no controller button.
-    int m_gyro_mouse_click_buttons[GYRO_MOUSE_CLICKS] = {
-        brls::ControllerButton::BUTTON_B,
-        brls::ControllerButton::BUTTON_A,
-        brls::ControllerButton::BUTTON_Y,
-    };
-    bool m_gyro_mouse_invert_x = false;
-    bool m_gyro_mouse_invert_y = false;
     int m_gyro_mouse_sensitivity = 26;
     int m_rumble_force = 100;
     int m_volume = 100;

@@ -7,14 +7,15 @@
 
 #pragma once
 
-#include "ButtonHotkey.hpp"
 #include "keyboard_view.hpp"
 #include "streaming_view.hpp"
 #include <borealis.hpp>
+#include <chrono>
 
 class StreamingInputOverlay : public brls::Box {
   public:
-    StreamingInputOverlay(StreamingView* streamView, bool openKeyboard = false);
+    StreamingInputOverlay(StreamingView* streamView);
+    ~StreamingInputOverlay() override;
 
     void show();
 
@@ -29,10 +30,13 @@ class StreamingInputOverlay : public brls::Box {
     KeyboardView* keyboard = nullptr;
     bool isKeyboardOpen = false;
     bool hideHints = false;
-    bool openKeyboardOnFocus = false;
-    // Opened by the keyboard hotkey, the same hotkey closes it.
-    bool closeWithKeyboardHotkey = false;
-    HotkeyMatcher keyboardHotkeyMatcher;
+
+    // Player one's gyroscope moves the cursor like a pointer.
+    brls::Event<brls::SensorEvent>::Subscription gyroSubscription;
+    std::chrono::steady_clock::time_point lastGyroEvent = {};
+    float gyroRemainderX = 0;
+    float gyroRemainderY = 0;
+    void handleGyro(const brls::SensorEvent& event);
 
     void toggleKeyboard();
     void refreshKeyboard();

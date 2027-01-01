@@ -377,7 +377,6 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         return;
     handleOverlayCombo();
     handleMouseInputCombo();
-    handleHotkeys();
 
     if (session->connection_status_is_poor()) {
         nvgFontSize(vg, 20);
@@ -774,33 +773,6 @@ void StreamingView::handleMouseInputCombo() {
         used = true;
 
         auto overlay = new StreamingInputOverlay(this);
-        Application::pushActivity(new Activity(overlay));
-    }
-}
-
-void StreamingView::handleHotkeys() {
-    ControllerState state{};
-    Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
-        &state);
-    const uint32_t buttons = controllerButtonsMask(state);
-    const auto now = std::chrono::steady_clock::now();
-
-    if (!this->focused) {
-        // A hotkey that just closed an overlay mustn't open it again here.
-        gyroMouseHotkeyMatcher.hold(buttons);
-        keyboardHotkeyMatcher.hold(buttons);
-        return;
-    }
-
-    if (gyroMouseHotkeyMatcher.update(Settings::instance().gyro_mouse_hotkey(),
-                                      buttons, now))
-        MoonlightInputManager::instance().toggleGyroMouse();
-
-    if (keyboardHotkeyMatcher.update(Settings::instance().keyboard_hotkey(),
-                                     buttons, now)) {
-        // The mouse input screen's keyboard can be used with the buttons, so
-        // it is opened with its keyboard up.
-        auto* overlay = new StreamingInputOverlay(this, true);
         Application::pushActivity(new Activity(overlay));
     }
 }

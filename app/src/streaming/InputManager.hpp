@@ -79,7 +79,6 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void reloadButtonMappingLayout();
     void setInputEnabled(bool enabled);
     void setRumbleEnabled(bool enabled);
-    void toggleGyroMouse() { setGyroMouseActive(!gyroMouseActive); }
     static void leftMouseClick();
     static void rightMouseClick();
 
@@ -94,28 +93,12 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     RumbleValues rumbleCache[GAMEPADS_MAX];
     bool rumbleEnabled = true;
     GamepadState lastGamepadStates[GAMEPADS_MAX];
-    ComboHold comboHolds[GAMEPADS_MAX][5];
+    ComboHold comboHolds[GAMEPADS_MAX][3];
     uint32_t heldWhileDisabled[GAMEPADS_MAX] = {};
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;
     brls::Point desktopMouseRemainder = {0, 0};
-    std::chrono::steady_clock::time_point lastGyroMouseEvent = {};
-    // The gyro cursor is switched on and off by its hotkey.
-    std::atomic<bool> gyroMouseActive = false;
-    uint32_t gyroMouseButtons = 0;
-    uint32_t gyroMouseHeldBack = 0;
-    uint32_t gyroMouseDown = 0;
-    // Mouse buttons pressed by the gyro cursor, so they can be let go.
-    uint8_t gyroMouseClicksDown = 0;
-    // Joystick mode: the direction of gravity seen by the controller,
-    // smoothed, and the tilt it was held at when the cursor came on.
-    float gyroMouseDownVector[3] = {0, 0, 0};
-    bool gyroMouseHasDownVector = false;
-    bool gyroMouseHasNeutral = false;
-    float gyroMouseNeutralSide = 0;
-    float gyroMouseNeutralForward = 0;
-    std::chrono::steady_clock::time_point lastGyroMouseAccel = {};
     brls::Point desktopScrollRemainder = {0, 0};
     brls::Point scrollLogInput = {0, 0};
     int64_t scrollLogSentX = 0;
@@ -136,10 +119,6 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     static short glfwKeyToVKKey(brls::BrlsKeyboardScancode key);
     void sendRelativeMouseMove(brls::Point offset);
     void handleDesktopMouseScroll(brls::Point scroll);
-    void handleGyroMouse(const brls::SensorEvent& event);
-    void handleGyroMouseJoystick(const brls::SensorEvent& event);
-    void handleGyroMouseButtons(brls::ControllerState& controller);
-    void setGyroMouseActive(bool active);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
     void holdBackLocalCombos(int controllerNum, brls::ControllerState& controller);

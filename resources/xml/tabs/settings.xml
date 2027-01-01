@@ -187,9 +187,6 @@
 
             <brls:SelectorCell
                 id="keyboard_fingers"/>
-
-            <brls:DetailCell
-                id="keyboard_hotkey"/>
                 
             <brls:Header
                 title="@i18n/settings/mouse"
@@ -227,27 +224,6 @@
                 width="auto"
                 height="84"
                 grow="1"/>
-
-            <brls:DetailCell
-                id="gyro_mouse_hotkey"/>
-
-            <brls:SelectorCell
-                id="gyro_mouse_mode"/>
-
-            <brls:SelectorCell
-                id="gyro_mouse_left_click"/>
-
-            <brls:SelectorCell
-                id="gyro_mouse_right_click"/>
-
-            <brls:SelectorCell
-                id="gyro_mouse_middle_click"/>
-
-            <brls:BooleanCell
-                id="gyro_mouse_invert_x"/>
-
-            <brls:BooleanCell
-                id="gyro_mouse_invert_y"/>
 
             <brls:Header
                 id="gyro_mouse_header"
